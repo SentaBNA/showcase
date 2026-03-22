@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DeskCast — Your Feed. Your Anchor. Your Schedule.</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap');
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  :root{--bg:#040810;--bg2:#060a14;--card:rgba(15,23,42,0.6);--card2:rgba(15,23,42,0.85);--orange:#f97316;--orangeL:#fb923c;--blue:#3b82f6;--blueL:#60a5fa;--green:#4ade80;--amber:#fbbf24;--red:#f87171;--pink:#f472b6;--purple:#818cf8;--cyan:#22d3ee;--t1:#e2e8f0;--t2:#94a3b8;--t3:#64748b;--bdr:rgba(148,163,184,0.12)}
+  html,body{height:100%;overflow:hidden;background:var(--bg);color:var(--t1);font-family:'Inter',system-ui,sans-serif}
+  .deck{position:relative;width:100vw;height:100vh}
+  .s{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;padding:3.5rem 5rem;opacity:0;transform:translateX(40px);transition:opacity .5s,transform .5s;pointer-events:none;overflow-y:auto}
+  .s.active{opacity:1;transform:translateX(0);pointer-events:all}
+  .s.prev{opacity:0;transform:translateX(-40px)}
+  .si{max-width:1140px;width:100%}
+  .prog{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,var(--orange),var(--amber));transition:width .4s;z-index:100}
+  .nav{position:fixed;bottom:2rem;right:2rem;display:flex;gap:.5rem;z-index:100}
+  .nav button{width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.12);background:rgba(15,23,42,.8);color:var(--t2);cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:16px;transition:all .2s;backdrop-filter:blur(8px)}
+  .nav button:hover{background:rgba(249,115,22,.2);border-color:var(--orange);color:#fff}
+  .nav button:disabled{opacity:.3;cursor:default}
+  .sc{position:fixed;bottom:2.4rem;left:2rem;color:var(--t3);font-size:13px;font-weight:500;z-index:100;letter-spacing:.5px}
+  h2{font-size:2.2rem;font-weight:700;line-height:1.25;letter-spacing:-.02em;margin-bottom:1rem}
+  h3{font-size:1.2rem;font-weight:600;margin-bottom:.5rem}
+  p{font-size:1rem;line-height:1.7;color:var(--t2)}
+  .lbl{font-size:.72rem;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--orangeL);margin-bottom:.6rem}
+  .hl{color:var(--orangeL)}.hlg{color:var(--green)}.hla{color:var(--amber)}.hlr{color:var(--red)}.hlp{color:var(--pink)}.hlc{color:var(--cyan)}
+  .card{background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:1.25rem;transition:all .3s}
+  .card:hover{background:var(--card2);border-color:rgba(249,115,22,.2)}
+  .pill{display:inline-block;padding:.2rem .6rem;border-radius:20px;font-size:.68rem;font-weight:600;letter-spacing:.03em}
+  .pill-o{background:rgba(249,115,22,.15);color:var(--orangeL);border:1px solid rgba(249,115,22,.25)}
+  .pill-b{background:rgba(59,130,246,.15);color:var(--blueL);border:1px solid rgba(59,130,246,.25)}
+  .pill-g{background:rgba(74,222,128,.12);color:var(--green);border:1px solid rgba(74,222,128,.2)}
+  .pill-a{background:rgba(251,191,36,.12);color:var(--amber);border:1px solid rgba(251,191,36,.2)}
+  .pill-r{background:rgba(248,113,113,.12);color:var(--red);border:1px solid rgba(248,113,113,.2)}
+  .pill-c{background:rgba(34,211,238,.12);color:var(--cyan);border:1px solid rgba(34,211,238,.2)}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:2.5rem;align-items:start}
+  .three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:1.25rem}
+  .four{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:1rem}
+  .callout{border-left:3px solid var(--orange);padding:.8rem 1.1rem;background:rgba(249,115,22,.05);border-radius:0 8px 8px 0;margin-top:1rem}
+  .callout p{font-size:.9rem;font-style:italic}
+  .divider{width:50px;height:3px;background:linear-gradient(90deg,var(--orange),var(--amber));border-radius:3px;margin:1rem 0}
+  .cover-bg{position:absolute;inset:0;background:radial-gradient(ellipse 60% 50% at 70% 40%,rgba(249,115,22,.08) 0%,transparent 70%),radial-gradient(ellipse 40% 60% at 20% 70%,rgba(251,191,36,.05) 0%,transparent 70%),var(--bg)}
+  .flow{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap;justify-content:center;margin:1.5rem 0}
+  .flow-step{background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:.75rem 1.1rem;text-align:center;min-width:120px}
+  .flow-step .fs-label{font-size:.6rem;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.25rem}
+  .flow-step .fs-value{font-size:.85rem;font-weight:600;color:var(--t1)}
+  .flow-arrow{color:var(--t3);font-size:1.2rem}
+  .roadmap{margin-top:1.5rem;position:relative}
+  .roadmap::before{content:'';position:absolute;left:20px;top:0;bottom:0;width:2px;background:linear-gradient(180deg,var(--orange),var(--green),var(--cyan));border-radius:2px}
+  .ri{display:flex;gap:1.5rem;margin-bottom:1.25rem;position:relative}
+  .ri-dot{width:42px;min-width:42px;display:flex;align-items:flex-start;justify-content:center;padding-top:.2rem}
+  .ri-dot .dot{width:14px;height:14px;border-radius:50%;border:3px solid;position:relative;z-index:1}
+  .ri-c{flex:1;background:var(--card);border:1px solid var(--bdr);border-radius:10px;padding:.85rem 1.1rem}
+  .ri-c .phase{font-size:.65rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;margin-bottom:.2rem}
+  .ri-c h3{font-size:.95rem;margin-bottom:.25rem}
+  .ri-c p{font-size:.78rem;line-height:1.5}
+  .video-embed{position:relative;width:100%;max-width:640px;margin:1.5rem auto;border-radius:12px;overflow:hidden;border:1px solid var(--bdr);box-shadow:0 8px 32px rgba(0,0,0,.4)}
+  .video-embed video{width:100%;display:block}
+  .video-placeholder{width:100%;aspect-ratio:16/9;background:var(--card);display:flex;align-items:center;justify-content:center;color:var(--t3);font-size:.9rem}
+  .tam{display:flex;align-items:center;justify-content:center;gap:2rem;flex-wrap:wrap;margin-top:1.5rem}
+  .tam-c{display:flex;flex-direction:column;align-items:center}
+  .tam-ring{border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .stat-row{display:flex;gap:2rem;justify-content:center;margin-top:2rem;flex-wrap:wrap}
+  .stat-block{text-align:center;padding:1.25rem 1.5rem;background:var(--card);border:1px solid var(--bdr);border-radius:12px;min-width:140px}
+  .stat-val{font-size:2rem;font-weight:800;letter-spacing:-.02em}
+  .stat-lbl{font-size:.7rem;color:var(--t3);margin-top:.3rem;text-transform:uppercase;letter-spacing:.06em}
+  @media(max-width:900px){.s{padding:2rem}.two,.three,.four{grid-template-columns:1fr}h2{font-size:1.6rem}}
+</style>
+</head>
+<body>
+<div class="prog" id="prog"></div>
+<div class="deck" id="deck">
+
+<!-- 1. COVER -->
+<div class="s active" data-s="0">
+  <div class="cover-bg"></div>
+  <div style="position:relative;z-index:1;text-align:center">
+    <div style="display:flex;align-items:center;justify-content:center;gap:.75rem;margin-bottom:.5rem">
+      <span style="font-size:4rem;font-weight:800;letter-spacing:.08em;color:#e2e8f0;text-shadow:0 0 30px rgba(249,115,22,.2)">DESK<span style="color:var(--orange)">CAST</span></span>
+    </div>
+    <div style="font-size:1.5rem;color:var(--t2);font-weight:400;max-width:650px;margin:0 auto;line-height:1.6">Your feed. Your anchor. Your schedule.</div>
+    <p style="margin-top:1.5rem;font-size:1rem;max-width:540px;margin-left:auto;margin-right:auto">AI-powered personal news broadcast that turns your social feed into a <span class="hl" style="font-weight:600">5-minute morning show</span> &mdash; so you can stop scrolling and start listening.</p>
+    <div style="margin-top:2.5rem;display:flex;gap:.5rem;justify-content:center;flex-wrap:wrap">
+      <span class="pill pill-o">Audio-First</span><span class="pill pill-g">AI-Native</span><span class="pill pill-b">300M+ DAU Market</span><span class="pill pill-a">Pre-Launch</span>
+    </div>
+    <p style="margin-top:2rem;font-size:.82rem;color:var(--t3)">Confidential &bull; Product Overview &bull; 2026</p>
+  </div>
+</div>
+
+<!-- 2. THE PROBLEM -->
+<div class="s" data-s="1">
+  <div class="si">
+    <div class="lbl">The Problem</div>
+    <h2>45 minutes of scrolling. <span class="hlr">10% retained.</span></h2>
+    <div class="two">
+      <div>
+        <p style="font-size:.92rem">Professionals spend 30-45 minutes daily consuming their social feeds. Most of that time is wasted on noise &mdash; algorithmic filler, rage bait, and content that doesn't serve them. The information they actually need is buried in an infinite scroll designed to maximize engagement, not comprehension.</p>
+        <div style="margin-top:1.5rem">
+          <div style="display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--bdr)"><span style="color:var(--t2);font-size:.9rem">Average daily scroll time on X/Twitter</span><span style="color:var(--amber);font-weight:700;font-size:1.1rem">34 min</span></div>
+          <div style="display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--bdr)"><span style="color:var(--t2);font-size:.9rem">Content retention from scrolling</span><span style="color:var(--red);font-weight:700;font-size:1.1rem">&lt;10%</span></div>
+          <div style="display:flex;justify-content:space-between;padding:.55rem 0;border-bottom:1px solid var(--bdr)"><span style="color:var(--t2);font-size:.9rem">Newsletter open rates (declining YoY)</span><span style="color:var(--red);font-weight:700;font-size:1.1rem">20%</span></div>
+          <div style="display:flex;justify-content:space-between;padding:.55rem 0"><span style="color:var(--t2);font-size:.9rem">Podcast listenership growth (YoY)</span><span style="color:var(--green);font-weight:700;font-size:1.1rem">+30%</span></div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="border-left:3px solid var(--red)">
+          <h3 style="color:var(--red);font-size:.95rem">The Real Pain</h3>
+          <p style="font-size:.85rem;margin-top:.5rem">People don't want less information &mdash; they want it delivered differently. The shift from reading to listening is already happening: podcasts, audio books, voice assistants. But nobody is doing it for <strong style="color:var(--t1)">your personal feed</strong>.</p>
+        </div>
+        <div class="callout" style="margin-top:.75rem"><p>"I spend 40 minutes scrolling every morning and can't tell you three things I read."<br><span style="font-style:normal;font-size:.72rem;color:var(--t3)">&mdash; Knowledge worker, every industry</span></p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 3. THE INSIGHT -->
+<div class="s" data-s="2">
+  <div class="si" style="text-align:center;max-width:900px">
+    <div class="lbl" style="text-align:center">The Insight</div>
+    <h2>The same shift that killed newspapers is happening to <span class="hl">social feeds</span></h2>
+    <p style="max-width:600px;margin:0 auto;font-size:.9rem">Every generation of media consumption follows the same pattern: text gives way to audio and video. Newspapers became radio. Radio became television. Newsletters are becoming podcasts. Social feeds are next.</p>
+    <div class="flow" style="margin-top:2.5rem">
+      <div class="flow-step"><div class="fs-label">1800s</div><div class="fs-value">Newspapers</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step"><div class="fs-label">1920s</div><div class="fs-value">Radio</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step"><div class="fs-label">1950s</div><div class="fs-value">Television</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step"><div class="fs-label">2020s</div><div class="fs-value">Podcasts</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="border-color:var(--orange);background:rgba(249,115,22,.08)"><div class="fs-label" style="color:var(--orange)">Now</div><div class="fs-value" style="color:var(--orange)">DeskCast</div></div>
+    </div>
+    <div class="callout" style="margin-top:2rem;text-align:left"><p>"People don't want to read their feed. They want to hear it &mdash; the same way they shifted from reading newspapers to watching the evening news."</p></div>
+  </div>
+</div>
+
+<!-- 4. THE SOLUTION -->
+<div class="s" data-s="3">
+  <div class="si">
+    <div class="lbl">The Solution</div>
+    <h2>DeskCast: Your feed, delivered as a <span class="hl">personal news show</span></h2>
+    <div class="two">
+      <div>
+        <p style="font-size:.92rem">DeskCast takes the accounts you follow, the topics you care about, and converts them into a personalised audio news broadcast. An AI anchor delivers your highlights in 5 minutes instead of 45 minutes of scrolling.</p>
+        <div style="margin-top:1.25rem">
+          <div class="card" style="margin-bottom:.75rem">
+            <h3 style="font-size:.9rem;color:var(--orange)">&#9654; Skip Segments</h3>
+            <p style="font-size:.82rem">Skip stories like changing TV channels. No infinite scroll &mdash; just chapters you control.</p>
+          </div>
+          <div class="card" style="margin-bottom:.75rem">
+            <h3 style="font-size:.9rem;color:var(--cyan)">&#128279; Click Through</h3>
+            <p style="font-size:.82rem">Tap any story to jump to the original post. Go deeper when you want to.</p>
+          </div>
+          <div class="card">
+            <h3 style="font-size:.9rem;color:var(--green)">&#128172; Call-In Q&amp;A</h3>
+            <p style="font-size:.82rem">Ask the AI anchor follow-up questions about any story &mdash; like calling in to the show.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div style="background:var(--card);border:1px solid var(--bdr);border-radius:12px;padding:1.5rem;text-align:center">
+          <div style="font-size:.65rem;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1rem">How It Feels</div>
+          <div style="font-size:3rem;margin-bottom:.5rem">&#127911;</div>
+          <p style="font-size:1.1rem;color:var(--t1);font-weight:600">"Good morning. Here's your brief."</p>
+          <p style="font-size:.82rem;margin-top:.75rem">Like a personalised podcast that writes itself. Every morning. Based entirely on your feed. Not someone else's editorial choices. <span style="color:var(--orange);font-weight:600">Yours.</span></p>
+          <div style="margin-top:1.25rem;padding-top:1rem;border-top:1px solid var(--bdr)">
+            <div style="font-size:.7rem;color:var(--t3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:.5rem">Time comparison</div>
+            <div style="display:flex;justify-content:center;gap:2rem">
+              <div><div style="font-size:1.8rem;font-weight:800;color:var(--red)">45m</div><div style="font-size:.65rem;color:var(--t3)">Scrolling</div></div>
+              <div style="display:flex;align-items:center;font-size:1.5rem;color:var(--t3)">&rarr;</div>
+              <div><div style="font-size:1.8rem;font-weight:800;color:var(--green)">5m</div><div style="font-size:.65rem;color:var(--t3)">DeskCast</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 5. HOW IT WORKS -->
+<div class="s" data-s="4">
+  <div class="si" style="text-align:center;max-width:1000px">
+    <div class="lbl" style="text-align:center">Under The Hood</div>
+    <h2>Five steps from feed to <span class="hl">broadcast</span></h2>
+    <div class="flow" style="margin-top:2rem">
+      <div class="flow-step" style="min-width:140px"><div class="fs-label">Step 1</div><div class="fs-value">Pull Feeds</div><div style="font-size:.68rem;color:var(--t3);margin-top:.25rem">X, RSS, Reddit, newsletters</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="min-width:140px"><div class="fs-label">Step 2</div><div class="fs-value">AI Curates</div><div style="font-size:.68rem;color:var(--t3);margin-top:.25rem">Cluster, rank, filter by interest</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="min-width:140px"><div class="fs-label">Step 3</div><div class="fs-value">Write Script</div><div style="font-size:.68rem;color:var(--t3);margin-top:.25rem">LLM generates news anchor script</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="min-width:140px"><div class="fs-label">Step 4</div><div class="fs-value">Generate Audio</div><div style="font-size:.68rem;color:var(--t3);margin-top:.25rem">Broadcast-quality TTS</div></div>
+      <div class="flow-arrow">&rarr;</div>
+      <div class="flow-step" style="min-width:140px;border-color:var(--orange);background:rgba(249,115,22,.08)"><div class="fs-label" style="color:var(--orange)">Step 5</div><div class="fs-value" style="color:var(--orange)">Deliver</div><div style="font-size:.68rem;color:var(--orangeL);margin-top:.25rem">"Your brief is ready"</div></div>
+    </div>
+    <div class="three" style="margin-top:2.5rem">
+      <div class="card" style="text-align:left">
+        <h3 style="font-size:.85rem;color:var(--cyan)">Multi-Source</h3>
+        <p style="font-size:.78rem">Not locked to one platform. Pull from X, Reddit, RSS feeds, and email newsletters. Reduces platform dependency risk.</p>
+      </div>
+      <div class="card" style="text-align:left">
+        <h3 style="font-size:.85rem;color:var(--green)">Interest Learning</h3>
+        <p style="font-size:.78rem">AI builds a profile from your engagement patterns. Gets smarter and more relevant with every brief you listen to.</p>
+      </div>
+      <div class="card" style="text-align:left">
+        <h3 style="font-size:.85rem;color:var(--orange)">Chapter Markers</h3>
+        <p style="font-size:.78rem">Each story is a chapter. Skip, replay, or deep-dive. Full control, just like a podcast &mdash; but personalised.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 6. MARKET OPPORTUNITY -->
+<div class="s" data-s="5">
+  <div class="si" style="text-align:center;max-width:900px">
+    <div class="lbl" style="text-align:center">Market Opportunity</div>
+    <h2>300 million daily users are <span class="hl">ready to listen</span></h2>
+    <p style="max-width:600px;margin:0 auto;font-size:.9rem">The beachhead: professionals in finance, tech, media, and engineering who spend 30+ minutes daily consuming feed content. Knowledge workers who'd rather listen during their commute than scroll at their desk.</p>
+    <div class="tam" style="margin-top:2rem">
+      <div class="tam-c"><div class="tam-ring" style="width:160px;height:160px;border:4px solid var(--orange);background:rgba(249,115,22,.06)"><div style="font-size:2.2rem;font-weight:800;color:var(--orangeL)">300M+</div><div style="font-size:.65rem;font-weight:600;color:var(--t3);letter-spacing:.08em;margin-top:.2rem">X DAU</div></div><div style="font-size:.7rem;color:var(--t3);max-width:140px;text-align:center;margin-top:.5rem">Daily active users on X alone</div></div>
+      <div class="tam-c"><div class="tam-ring" style="width:130px;height:130px;border:4px solid var(--green);background:rgba(74,222,128,.04)"><div style="font-size:1.8rem;font-weight:800;color:var(--green)">$18B</div><div style="font-size:.65rem;font-weight:600;color:var(--t3);letter-spacing:.08em;margin-top:.2rem">PODCAST</div></div><div style="font-size:.7rem;color:var(--t3);max-width:140px;text-align:center;margin-top:.5rem">Global podcast market (growing 30% YoY)</div></div>
+      <div class="tam-c"><div class="tam-ring" style="width:100px;height:100px;border:4px solid var(--amber);background:rgba(251,191,36,.04)"><div style="font-size:1.4rem;font-weight:800;color:var(--amber)">$9.99</div><div style="font-size:.65rem;font-weight:600;color:var(--t3);letter-spacing:.08em;margin-top:.2rem">/MONTH</div></div><div style="font-size:.7rem;color:var(--t3);max-width:140px;text-align:center;margin-top:.5rem">Premium subscription &mdash; cost per user ~$0.50-2.00</div></div>
+    </div>
+    <div class="callout" style="margin-top:1.5rem;text-align:left"><p>"Nobody is building a personalised audio news show from your own social feed. The curators (Morning Brew, TLDR) curate the same content for everyone. DeskCast curates for <strong>you</strong>."</p></div>
+  </div>
+</div>
+
+<!-- 7. WHY NOW -->
+<div class="s" data-s="6">
+  <div class="si">
+    <div class="lbl">Why Now</div>
+    <h2>The technology has finally <span class="hlg">caught up</span></h2>
+    <div class="two">
+      <div>
+        <p style="font-size:.92rem">Two years ago, this product wasn't possible. Today, AI-generated audio is broadcast quality &mdash; indistinguishable from a human news anchor. And the upgrade path to video is measured in months, not years.</p>
+        <div style="margin-top:1.5rem">
+          <div class="card" style="margin-bottom:.75rem;border-left:3px solid var(--green)">
+            <h3 style="font-size:.9rem;color:var(--green)">Ready Now</h3>
+            <p style="font-size:.82rem">AI audio (ElevenLabs, OpenAI TTS) &mdash; broadcast quality. Content curation &mdash; any LLM. Text chat Q&A &mdash; proven pattern. Multi-source feeds &mdash; established APIs.</p>
+          </div>
+          <div class="card" style="margin-bottom:.75rem;border-left:3px solid var(--amber)">
+            <h3 style="font-size:.9rem;color:var(--amber)">12-18 Months</h3>
+            <p style="font-size:.82rem">Pre-rendered AI avatar face synced to audio. Static talking head &mdash; tools like HeyGen and Synthesia are closing fast. Upgrades DeskCast from podcast to video news show.</p>
+          </div>
+          <div class="card" style="border-left:3px solid var(--cyan)">
+            <h3 style="font-size:.9rem;color:var(--cyan)">24+ Months</h3>
+            <p style="font-size:.82rem">Real-time avatar for live call-in Q&A. Full news studio with graphics, b-roll, and multiple anchor styles. The complete vision.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="card" style="text-align:center;padding:2rem">
+          <div style="font-size:.65rem;color:var(--t3);text-transform:uppercase;letter-spacing:.1em;margin-bottom:1.5rem">Launch Strategy</div>
+          <div style="font-size:3rem;margin-bottom:.5rem">&#127897;</div>
+          <h3 style="color:var(--orange);font-size:1.1rem">Audio First</h3>
+          <p style="font-size:.85rem;margin-top:.5rem">Launch with broadcast-quality audio + visual dashboard. Prove the value of the modality shift. Add video when the tech is indistinguishable from human.</p>
+          <div class="divider" style="margin:1.25rem auto"></div>
+          <p style="font-size:.8rem;color:var(--t3)">The innovation is the <strong style="color:var(--t1)">modality shift</strong> &mdash; lean-forward scroll to lean-back listen &mdash; not the video itself.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 8. VIRAL MECHANIC -->
+<div class="s" data-s="7">
+  <div class="si" style="text-align:center;max-width:900px">
+    <div class="lbl" style="text-align:center">Growth Engine</div>
+    <h2>The call-in feature is the <span class="hl">viral mechanic</span></h2>
+    <p style="max-width:600px;margin:0 auto;font-size:.92rem">Asking your AI anchor a follow-up question about a breaking story &mdash; that's the moment people share with a colleague. That's word of mouth.</p>
+    <div class="card" style="max-width:500px;margin:2rem auto;text-align:left;border-left:3px solid var(--orange)">
+      <div style="display:flex;gap:.75rem;align-items:flex-start">
+        <div style="font-size:1.5rem;flex-shrink:0">&#128172;</div>
+        <div>
+          <p style="font-size:.95rem;color:var(--t1);font-weight:500;font-style:italic">"I just asked my news desk about the Fed rate decision and got a two-minute explainer tailored to my portfolio."</p>
+          <p style="font-size:.78rem;margin-top:.5rem;color:var(--t3);font-style:normal">&mdash; The tweet that sells DeskCast for free</p>
+        </div>
+      </div>
+    </div>
+    <div class="three" style="margin-top:2rem">
+      <div class="card" style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.5rem">&#128240;</div>
+        <h3 style="font-size:.85rem">Content Triggers Sharing</h3>
+        <p style="font-size:.78rem">Personalised insights are inherently shareable &mdash; "my AI told me this" is a conversation starter.</p>
+      </div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.5rem">&#128101;</div>
+        <h3 style="font-size:.85rem">Team Adoption</h3>
+        <p style="font-size:.78rem">One person on a team uses DeskCast, mentions it in a meeting. The whole team signs up within a week.</p>
+      </div>
+      <div class="card" style="text-align:center">
+        <div style="font-size:2rem;margin-bottom:.5rem">&#127793;</div>
+        <h3 style="font-size:.85rem">Network Effects</h3>
+        <p style="font-size:.78rem">More users = richer interest data = better curation = higher retention. Classic flywheel.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 9. FOUNDER-MARKET FIT -->
+<div class="s" data-s="8">
+  <div class="si">
+    <div class="lbl">Founder-Market Fit</div>
+    <h2>Built by someone who understands <span class="hl">information overload</span></h2>
+    <div class="two">
+      <div>
+        <p style="font-size:.92rem">DeskCast isn't my first product. I've spent over a decade in capital project management &mdash; building systems that turn complex, noisy information into clear decisions. My current product, Senta, does exactly this for project data. DeskCast does it for your news feed.</p>
+        <div style="margin-top:1.25rem">
+          <div class="card" style="margin-bottom:.75rem">
+            <h3 style="font-size:.9rem;color:var(--orange)">Systems Thinker</h3>
+            <p style="font-size:.82rem">Decade of building frameworks that reduce 2,000 actions into what matters right now. DeskCast applies the same lens to content consumption.</p>
+          </div>
+          <div class="card" style="margin-bottom:.75rem">
+            <h3 style="font-size:.9rem;color:var(--cyan)">Persuasion &amp; Communication</h3>
+            <p style="font-size:.82rem">Studied and taught sales psychology, leadership, and the art of influence. Understand how people process and retain information.</p>
+          </div>
+          <div class="card">
+            <h3 style="font-size:.9rem;color:var(--green)">Serial Builder</h3>
+            <p style="font-size:.82rem">Built and scaled businesses from zero. Senta (project management platform). DeskCast is the second product from the same mind.</p>
+          </div>
+        </div>
+      </div>
+      <div>
+        <div class="video-embed" id="pitchVideo">
+          <video controls playsinline preload="metadata" style="width:100%;display:block;border-radius:12px">
+            <source src="https://github.com/SentaBNA/showcase/releases/download/v1.0/DeskCast_1080p.mp4" type="video/mp4">
+          </video>
+        </div>
+        <div class="callout"><p>"The person who understands how people process information is the right person to build the tool that processes it for them."</p></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 10. ROADMAP -->
+<div class="s" data-s="9">
+  <div class="si">
+    <div class="lbl">Product Roadmap</div>
+    <h2>From audio MVP to full <span class="hl">news studio</span></h2>
+    <div class="roadmap">
+      <div class="ri">
+        <div class="ri-dot"><div class="dot" style="border-color:var(--orange);background:var(--orange)"></div></div>
+        <div class="ri-c">
+          <div class="phase" style="color:var(--orange)">v1 &mdash; Now</div>
+          <h3>Audio Daily Brief + Visual Dashboard</h3>
+          <p>Broadcast-quality AI audio. Visual dashboard with source posts. Chapter-based skip. Text Q&A. Multi-source feeds (X, RSS, Reddit, newsletters). <span class="pill pill-g" style="font-size:.6rem">Buildable Today</span></p>
+        </div>
+      </div>
+      <div class="ri">
+        <div class="ri-dot"><div class="dot" style="border-color:var(--green)"></div></div>
+        <div class="ri-c">
+          <div class="phase" style="color:var(--green)">v2 &mdash; 6-12 Months</div>
+          <h3>AI Anchor Face</h3>
+          <p>Pre-rendered avatar face synced to audio. Upgrades from podcast to video news format. Customisable anchor appearance.</p>
+        </div>
+      </div>
+      <div class="ri">
+        <div class="ri-dot"><div class="dot" style="border-color:var(--cyan)"></div></div>
+        <div class="ri-c">
+          <div class="phase" style="color:var(--cyan)">v3 &mdash; 12-24 Months</div>
+          <h3>Real-Time Interactive Avatar</h3>
+          <p>Live call-in Q&A with voice and video. Real-time avatar responds conversationally. The "call-in guest" experience comes alive.</p>
+        </div>
+      </div>
+      <div class="ri">
+        <div class="ri-dot"><div class="dot" style="border-color:var(--amber)"></div></div>
+        <div class="ri-c">
+          <div class="phase" style="color:var(--amber)">v4 &mdash; 24+ Months</div>
+          <h3>Full News Studio</h3>
+          <p>Multiple anchor styles. Graphics, b-roll, and visual overlays. Team/enterprise feeds. Industry-specific channels. The complete DeskCast vision.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 11. CTA -->
+<div class="s" data-s="10">
+  <div class="cover-bg"></div>
+  <div style="position:relative;z-index:1;text-align:center">
+    <div style="font-size:3.5rem;font-weight:800;letter-spacing:.08em;color:#e2e8f0;margin-bottom:1rem">DESK<span style="color:var(--orange)">CAST</span></div>
+    <h2 style="font-size:1.8rem;color:var(--t2);font-weight:400">Stop scrolling. Start listening.</h2>
+    <div class="divider" style="margin:1.5rem auto"></div>
+    <p style="font-size:1.1rem;max-width:500px;margin:0 auto">We're looking for early partners who want to shape how the next generation consumes information.</p>
+    <div style="margin-top:2.5rem">
+      <a href="mailto:info@deskcast.com" style="display:inline-flex;align-items:center;gap:10px;padding:16px 36px;background:linear-gradient(135deg,var(--orange),var(--amber));color:#fff;font-weight:600;font-size:1.05rem;border:none;border-radius:10px;cursor:pointer;text-decoration:none;transition:transform .3s,box-shadow .3s;box-shadow:0 0 30px rgba(249,115,22,.2)">Let's Talk &rarr;</a>
+    </div>
+    <p style="margin-top:2.5rem;font-size:1rem;color:var(--t1);font-weight:600">Your feed. Your anchor. Your schedule.</p>
+    <p style="margin-top:2rem;font-size:.82rem;color:var(--t3)">Thank you for your time.</p>
+  </div>
+</div>
+
+</div><!-- /deck -->
+
+<!-- NAV -->
+<div class="sc" id="sc">1 / 11</div>
+<div class="nav">
+  <button id="prev" disabled>&larr;</button>
+  <button id="next">&rarr;</button>
+</div>
+
+<script>
+(function(){
+  var slides=document.querySelectorAll('.s'),cur=0,tot=slides.length;
+  var prog=document.getElementById('prog'),sc=document.getElementById('sc');
+  var pb=document.getElementById('prev'),nb=document.getElementById('next');
+  function go(i){
+    if(i<0||i>=tot)return;
+    slides[cur].classList.remove('active');slides[cur].classList.add('prev');
+    setTimeout(function(){slides[cur===i?cur:cur].classList.remove('prev')},500);
+    var old=cur;cur=i;
+    slides[cur].classList.remove('prev');slides[cur].classList.add('active');
+    setTimeout(function(){slides[old].classList.remove('prev')},600);
+    prog.style.width=(cur/(tot-1)*100)+'%';
+    sc.textContent=(cur+1)+' / '+tot;
+    pb.disabled=cur===0;nb.disabled=cur===tot-1;
+  }
+  pb.addEventListener('click',function(){go(cur-1)});
+  nb.addEventListener('click',function(){go(cur+1)});
+  document.addEventListener('keydown',function(e){
+    if(e.key==='ArrowRight'||e.key===' '){e.preventDefault();go(cur+1)}
+    if(e.key==='ArrowLeft'){e.preventDefault();go(cur-1)}
+  });
+})();
+</script>
+</body>
+</html>

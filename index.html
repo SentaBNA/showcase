@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Senta — Presentations</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+  *,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+  html,body{min-height:100vh;background:#020810;color:#e2e8f0;font-family:'Inter',system-ui,sans-serif}
+  .wrap{max-width:900px;margin:0 auto;padding:4rem 2rem}
+  h1{font-size:2.5rem;font-weight:800;letter-spacing:-.03em;text-align:center}
+  .sub{text-align:center;color:#94a3b8;font-size:1.1rem;margin-top:.75rem}
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;margin-top:3rem}
+  @media(max-width:640px){.cards{grid-template-columns:1fr}}
+  .card{background:rgba(15,23,42,0.6);border:1px solid rgba(148,163,184,0.12);border-radius:16px;padding:2rem;transition:all .3s;text-decoration:none;color:inherit;display:block}
+  .card:hover{border-color:rgba(6,182,212,0.3);background:rgba(15,23,42,0.85);transform:translateY(-2px)}
+  .card h2{font-size:1.25rem;font-weight:700;margin-bottom:.5rem}
+  .card p{font-size:.9rem;color:#94a3b8;line-height:1.6}
+  .badge{display:inline-block;padding:.15rem .5rem;border-radius:12px;font-size:.65rem;font-weight:600;letter-spacing:.03em;margin-bottom:.75rem}
+  .badge-video{background:rgba(249,115,22,.15);color:#fb923c;border:1px solid rgba(249,115,22,.25)}
+  .badge-deck{background:rgba(59,130,246,.15);color:#60a5fa;border:1px solid rgba(59,130,246,.25)}
+  .footer{text-align:center;color:#64748b;font-size:.8rem;margin-top:4rem;padding-top:2rem;border-top:1px solid rgba(148,163,184,0.08)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Senta</h1>
+  <p class="sub">Project Intelligence for Complex Engineering Programs</p>
+  <div class="cards">
+    <a href="founder-keynote.html" class="card">
+      <span class="badge badge-video">Video</span>
+      <h2>Founder Keynote</h2>
+      <p>Hear directly from our founder about why Senta exists, the decade of experience behind it, and the vision for the future.</p>
+    </a>
+    <a href="deskcast-pitch.html" class="card">
+      <span class="badge badge-video">Video</span>
+      <h2>DeskCast Pitch</h2>
+      <p>Introducing DeskCast — an AI-powered personal news broadcast that turns your social feed into a 5-minute morning show.</p>
+    </a>
+    <a href="deskcast-deck.html" class="card">
+      <span class="badge badge-deck">Pitch Deck</span>
+      <h2>DeskCast — Full Deck</h2>
+      <p>11-slide cinematic pitch covering the problem, solution, market opportunity, roadmap, and founder-market fit.</p>
+    </a>
+  </div>
+  <div class="footer">&copy; 2026 Senta Technologies. Confidential.</div>
+</div>
+</body>
+</html>
